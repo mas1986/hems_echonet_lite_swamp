@@ -11,6 +11,7 @@ from typing import Final
 from pyhems import (
     REGISTRY,
     DefinitionsRegistry,
+    DeviceClass,
     EntityDefinition,
     PropertyRole,
     TemporalKind,
@@ -24,7 +25,9 @@ from .const import (
     DEDICATED_PLATFORM_EPCS,
     DEDICATED_PLATFORM_REQUIRED_EPCS,
     EPC_INSTALLATION_LOCATION,
+    EPC_SHARP_AIR_CLEANER_CONTROL,
     EXCLUDED_EPCS_BY_CLASS,
+    MANUFACTURER_SHARP,
 )
 
 
@@ -245,9 +248,17 @@ VENDOR_EPCS: Final[dict[tuple[int, int], frozenset[int]]] = _build_vendor_epcs()
 
 def monitored_epcs_for(class_code: int, manufacturer_code: int) -> frozenset[int]:
     """Return the EPCs to monitor for a device class and manufacturer."""
-    return CLASS_EPCS.get(class_code, frozenset()) | VENDOR_EPCS.get(
+    epcs = CLASS_EPCS.get(class_code, frozenset()) | VENDOR_EPCS.get(
         (class_code, manufacturer_code), frozenset()
     )
+    # The catalog skips a writable byte that is not at offset 0. KIN52
+    # humidification is byte 15 of this Sharp block, written by switch.py.
+    if (
+        class_code == DeviceClass.AIR_CLEANER
+        and manufacturer_code == MANUFACTURER_SHARP
+    ):
+        return epcs | {EPC_SHARP_AIR_CLEANER_CONTROL}
+    return epcs
 
 
 # EPCs that should be polled at a higher frequency (e.g. instantaneous power),

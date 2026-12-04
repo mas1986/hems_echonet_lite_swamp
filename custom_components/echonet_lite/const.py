@@ -73,6 +73,10 @@ EPC_ROOM_HUMIDITY = 0xBA
 EPC_ROOM_TEMPERATURE = 0xBB
 EPC_MEASURED_WATER_TEMPERATURE = 0xC1
 
+MANUFACTURER_SHARP = 0x000005
+# Sharp air-cleaner vendor block. KIN52 humidification is one byte inside it.
+EPC_SHARP_AIR_CLEANER_CONTROL = 0xF3
+
 # Class-specific EPCs used by the light platform.
 EPC_LIGHT_LEVEL = 0xB0
 EPC_LIGHT_COLOR = 0xB1

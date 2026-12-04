@@ -3712,6 +3712,9 @@
           "on": "光触媒ON"
         }
       },
+      "sharp_kin52_humidification": {
+        "name": "加湿"
+      },
       "class_013a_epc_f2_0000fe": {
         "name": "自然風",
         "state": {

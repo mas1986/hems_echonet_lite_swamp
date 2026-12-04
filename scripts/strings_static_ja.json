@@ -129,6 +129,11 @@
         "name": "チャンネル {channel} 瞬時電力"
       }
     },
+    "switch": {
+      "sharp_kin52_humidification": {
+        "name": "加湿"
+      }
+    },
     "water_heater": {
       "electric_water_heater": {
         "state": {

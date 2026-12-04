@@ -3910,6 +3910,9 @@
           "on": "Optical catalyst ON"
         }
       },
+      "sharp_kin52_humidification": {
+        "name": "Humidification"
+      },
       "class_013a_epc_f2_0000fe": {
         "name": "Natural wind",
         "state": {
