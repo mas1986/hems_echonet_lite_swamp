@@ -12,6 +12,8 @@
 
 ECHONET Lite protocol integration for Home Assistant, powered by [pyhems](https://github.com/sayurin/pyhems). Communicates with ECHONET Lite compatible devices on the local network via UDP multicast — no cloud, no account, no API key required.
 
+This repository is a fork of [sayurin/hems_echonet_lite](https://github.com/sayurin/hems_echonet_lite) `master`. It keeps that integration and adds Sharp UA-KIN52E (ECHONET product code `KIN52`) controls that the upstream catalog does not expose. Humidification on/off is the first of those. Further UA-KIN52E features belong in this fork as well.
+
 ## Use Cases
 
 - Control your air conditioner remotely or via automations, and monitor its state.
@@ -144,7 +146,9 @@ Beyond the standard ECHONET Lite specification, the integration includes additio
 
 ### Sharp — Air Cleaner (0x0135)
 
-Sharp air cleaners expose extra environmental data via manufacturer-specific EPC 0xF1. The following sensor entities are added when a Sharp device is detected:
+Sharp air cleaners expose extra environmental data via manufacturer-specific EPC 0xF1. The following sensor entities are added when a Sharp device is detected.
+
+On a UA-KIN52E (`KIN52`), humidification is a separate switch, **Humidification**. It rewrites byte 15 of vendor EPC `0xF3` (`0xFF` on, `0x00` off) and leaves the other 26 bytes unchanged. The switch is created only when the product code is `KIN52` and `0xF3` is both readable and writable. Turning the fan entity on or off still starts or stops the whole purifier.
 
 | Entity | Unit | Notes |
 |--------|------|-------|
