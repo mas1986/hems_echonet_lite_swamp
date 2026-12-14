@@ -1,0 +1,99 @@
+name: Sync upstream and create release
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: upstream-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+
+    env:
+      UPSTREAM: sayurin/hems_echonet_lite
+      GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
+
+    steps:
+      - name: Checkout fork
+        uses: actions/checkout@v7
+        with:
+          ref: master
+          fetch-depth: 0
+          token: ${{ secrets.SYNC_TOKEN }}
+
+      - name: Configure Git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Sync upstream master
+        run: |
+          git remote add upstream \
+            "https://github.com/${UPSTREAM}.git"
+            
+          git config remote.upstream.tagOpt --no-tags
+          git fetch upstream master --no-tags
+          git merge upstream/master --no-edit
+          git push origin master
+
+      - name: Check upstream release
+        id: release
+        run: |
+          TAG=$(gh api "repos/${UPSTREAM}/releases/latest" \
+            --jq '.tag_name')
+
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+          if gh release view "$TAG" \
+            --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "create=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "create=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build and publish release
+        if: steps.release.outputs.create == 'true'
+        env:
+          TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          git fetch --no-tags upstream \
+            "refs/tags/${TAG}:refs/upstream-release/${TAG}"
+
+          git merge-base --is-ancestor \
+            "refs/upstream-release/${TAG}" HEAD
+
+          if git show-ref --verify --quiet "refs/tags/${TAG}"; then
+            if [ "$(git rev-list -n 1 "$TAG")" != "$(git rev-parse HEAD)" ]; then
+              echo "Existing tag points to another commit."
+              exit 1
+            fi
+          else
+            git tag "$TAG"
+            git push origin "refs/tags/${TAG}"
+          fi
+
+          gh api "repos/${UPSTREAM}/releases/latest" \
+            --jq '.body // ""' > release-notes.md
+
+          printf '\n\n---\nFork with Sharp KI-N52 support.\nUpstream: https://github.com/%s/releases/tag/%s\n' \
+            "$UPSTREAM" "$TAG" >> release-notes.md
+
+          cd custom_components/echonet_lite
+          zip -r "$RUNNER_TEMP/echonet_lite.zip" . \
+            -x '*.pyc' '*/__pycache__/*'
+          cd ../..
+
+          gh release create "$TAG" \
+            "$RUNNER_TEMP/echonet_lite.zip" \
+            --repo "$GITHUB_REPOSITORY" \
+            --verify-tag \
+            --title "$TAG" \
+            --notes-file release-notes.md \
+            --latest

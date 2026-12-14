@@ -9,8 +9,9 @@ dev = [
     "mypy",
     "pre-commit-hooks",
     "prek",
+    "pyhems==0.10.0",
     "pytest-cov",
-    "pytest-homeassistant>=2026.11.2",
+    "pytest-homeassistant>=2026.12.2",
     "PyYAML",
     "ruff",
 ]
@@ -18,6 +19,7 @@ dev = [
 [tool.uv]
 package = false
 required-version = ">=0.13.1"
+exclude-dependencies = ["orjson"]
 
 [tool.pytest.ini_options]
 addopts = "-p no:respx"
