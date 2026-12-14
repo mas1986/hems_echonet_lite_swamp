@@ -62,7 +62,7 @@ jobs:
         env:
           TAG: ${{ steps.release.outputs.tag }}
         run: |
-          git fetch upstream \
+          git fetch --no-tags upstream \
             "refs/tags/${TAG}:refs/upstream-release/${TAG}"
 
           git merge-base --is-ancestor \
