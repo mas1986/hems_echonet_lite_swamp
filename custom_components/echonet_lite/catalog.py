@@ -8,6 +8,7 @@ of each platform, the EPCs monitored per device, and the strings generator.
 from dataclasses import dataclass
 from typing import Final
 
+from homeassistant.const import Platform
 from pyhems import (
     REGISTRY,
     DefinitionsRegistry,
@@ -17,8 +18,6 @@ from pyhems import (
     TemporalKind,
     get_collection_binding,
 )
-
-from homeassistant.const import Platform
 
 from .const import (
     COLLECTION_SENSOR_PROJECTIONS,
