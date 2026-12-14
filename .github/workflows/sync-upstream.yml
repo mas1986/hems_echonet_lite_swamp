@@ -37,7 +37,8 @@ jobs:
         run: |
           git remote add upstream \
             "https://github.com/${UPSTREAM}.git"
-
+            
+          git config remote.upstream.tagOpt --no-tags
           git fetch upstream master --no-tags
           git merge upstream/master --no-edit
           git push origin master
