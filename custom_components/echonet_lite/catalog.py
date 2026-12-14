@@ -8,6 +8,7 @@ of each platform, the EPCs monitored per device, and the strings generator.
 from dataclasses import dataclass
 from typing import Final
 
+from homeassistant.const import Platform
 from pyhems import (
     REGISTRY,
     DefinitionsRegistry,
@@ -18,8 +19,6 @@ from pyhems import (
     get_collection_binding,
 )
 
-from homeassistant.const import Platform
-
 from .const import (
     COLLECTION_SENSOR_PROJECTIONS,
     DEDICATED_PLATFORM_EPCS,
@@ -27,7 +26,9 @@ from .const import (
     EPC_COVER_LOCK,
     EPC_INSTALLATION_LOCATION,
     EPC_LOCK_SETTING_2,
+    EPC_SHARP_AIR_CLEANER_CONTROL,
     EXCLUDED_EPCS_BY_CLASS,
+    MANUFACTURER_SHARP,
 )
 
 _LOCK_EPCS: Final[dict[int, int]] = {
@@ -264,9 +265,17 @@ VENDOR_EPCS: Final[dict[tuple[int, int], frozenset[int]]] = _build_vendor_epcs()
 
 def monitored_epcs_for(class_code: int, manufacturer_code: int) -> frozenset[int]:
     """Return the EPCs to monitor for a device class and manufacturer."""
-    return CLASS_EPCS.get(class_code, frozenset()) | VENDOR_EPCS.get(
+    epcs = CLASS_EPCS.get(class_code, frozenset()) | VENDOR_EPCS.get(
         (class_code, manufacturer_code), frozenset()
     )
+    # The catalog skips a writable byte that is not at offset 0. KIN52
+    # humidification is byte 15 of this Sharp block, written by switch.py.
+    if (
+        class_code == DeviceClass.AIR_CLEANER
+        and manufacturer_code == MANUFACTURER_SHARP
+    ):
+        return epcs | {EPC_SHARP_AIR_CLEANER_CONTROL}
+    return epcs
 
 
 # EPCs that should be polled at a higher frequency (e.g. instantaneous power),

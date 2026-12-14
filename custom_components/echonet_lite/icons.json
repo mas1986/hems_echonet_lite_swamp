@@ -86,6 +86,11 @@
         }
       }
     },
+    "switch": {
+      "sharp_kin52_humidification": {
+        "default": "mdi:air-humidifier"
+      }
+    },
     "water_heater": {
       "electric_water_heater": {
         "state_attributes": {
