@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
 
 concurrency:
   group: upstream-sync
@@ -37,10 +38,32 @@ jobs:
         run: |
           git remote add upstream \
             "https://github.com/${UPSTREAM}.git"
-            
+
           git config remote.upstream.tagOpt --no-tags
           git fetch upstream master --no-tags
-          git merge upstream/master --no-edit
+          if ! git merge upstream/master --no-edit; then
+            if [ -z "$(git diff --name-only --diff-filter=U)" ]; then
+              echo "Upstream merge failed without conflicts."
+              exit 1
+            fi
+
+            PR_URL=$(gh api \
+              "repos/${GITHUB_REPOSITORY}/pulls?state=open&base=master&per_page=100" \
+              --paginate \
+              --jq '.[] | select(.head.repo.full_name == env.GITHUB_REPOSITORY) | select(.head.ref | startswith("upstream-sync-conflict-")) | .html_url')
+            if [ -z "$PR_URL" ]; then
+              HEAD_REF="upstream-sync-conflict-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+              git push origin "refs/remotes/upstream/master:refs/heads/${HEAD_REF}"
+              PR_URL=$(gh api --method POST "repos/${GITHUB_REPOSITORY}/pulls" \
+                -f title="Resolve upstream sync conflicts" \
+                -f head="$HEAD_REF" \
+                -f base=master \
+                -f body="Resolve the merge conflicts with upstream master, then merge this PR. The next sync run will check for an upstream release." \
+                --jq '.html_url')
+            fi
+            echo "Upstream merge has conflicts: $PR_URL"
+            exit 1
+          fi
           git push origin master
 
       - name: Check upstream release
